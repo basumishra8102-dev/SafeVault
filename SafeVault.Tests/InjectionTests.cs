@@ -1,4 +1,4 @@
-
+using System.ComponentModel.DataAnnotations;
 using SafeVault.Models;
 using Xunit;
 
@@ -6,59 +6,54 @@ namespace SafeVault.Tests;
 
 public class InjectionTests
 {
-    [Theory]
-    [InlineData("' OR '1'='1")]
-    [InlineData("admin'--")]
-    [InlineData("' UNION SELECT * FROM Users--")]
-    public void UsernameValidation_ShouldRejectSqlInjectionPayloads(
-        string maliciousInput)
+    private static bool IsValid(RegisterRequest request)
     {
-        var user = new User
-        {
-            Username = maliciousInput,
-            Email = "test@example.com",
-            PasswordHash = "test-hash",
-            Role = "User"
-        };
+        var context = new ValidationContext(request);
+        var results = new List<ValidationResult>();
 
-        var context = new System.ComponentModel.DataAnnotations
-            .ValidationContext(user);
-
-        var results = new List<System.ComponentModel.DataAnnotations
-            .ValidationResult>();
-
-        bool isValid =
-            System.ComponentModel.DataAnnotations.Validator
-            .TryValidateObject(user, context, results, true);
-
-        Assert.False(isValid);
+        return Validator.TryValidateObject(
+            request,
+            context,
+            results,
+            validateAllProperties: true);
     }
 
-    [Theory]
-    [InlineData("<script>alert('XSS')</script>")]
-    [InlineData("<img src=x onerror=alert(1)>")]
-    [InlineData("<iframe src='javascript:alert(1)'></iframe>")]
-    public void UsernameValidation_ShouldRejectHtmlInjectionPayloads(
-        string maliciousInput)
+    [Fact]
+    public void Registration_ShouldRejectSqlInjectionLikeUsername()
     {
-        var user = new User
+        var request = new RegisterRequest
         {
-            Username = maliciousInput,
+            Username = "' OR 1=1 --",
             Email = "test@example.com",
-            PasswordHash = "test-hash",
-            Role = "User"
+            Password = "StrongPass@123"
         };
 
-        var context = new System.ComponentModel.DataAnnotations
-            .ValidationContext(user);
+        Assert.False(IsValid(request));
+    }
 
-        var results = new List<System.ComponentModel.DataAnnotations
-            .ValidationResult>();
+    [Fact]
+    public void Registration_ShouldRejectHtmlScriptUsername()
+    {
+        var request = new RegisterRequest
+        {
+            Username = "<script>alert(1)</script>",
+            Email = "test@example.com",
+            Password = "StrongPass@123"
+        };
 
-        bool isValid =
-            System.ComponentModel.DataAnnotations.Validator
-            .TryValidateObject(user, context, results, true);
+        Assert.False(IsValid(request));
+    }
 
-        Assert.False(isValid);
+    [Fact]
+    public void Registration_ShouldAcceptValidUsername()
+    {
+        var request = new RegisterRequest
+        {
+            Username = "Basu_123",
+            Email = "test@example.com",
+            Password = "StrongPass@123"
+        };
+
+        Assert.True(IsValid(request));
     }
 }

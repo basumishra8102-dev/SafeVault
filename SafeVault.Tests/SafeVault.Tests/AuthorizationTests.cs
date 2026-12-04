@@ -1,5 +1,3 @@
-
-using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using SafeVault.Controllers;
 using Xunit;
@@ -9,22 +7,23 @@ namespace SafeVault.Tests;
 public class AuthorizationTests
 {
     [Fact]
-    public void AdminController_ShouldRequireAdminRole()
+    public void AdminController_ShouldRequireAuthorization()
     {
-        var attribute = typeof(AdminController)
-            .GetCustomAttribute<AuthorizeAttribute>();
+        var attributes = typeof(AdminController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true);
 
-        Assert.NotNull(attribute);
-        Assert.Equal("Admin", attribute!.Roles);
+        Assert.NotEmpty(attributes);
     }
 
     [Fact]
-    public void AdminController_ShouldRequireAuthentication()
+    public void AdminController_ShouldAllowOnlyAdminRole()
     {
         var attribute = typeof(AdminController)
-            .GetCustomAttribute<AuthorizeAttribute>();
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .FirstOrDefault();
 
         Assert.NotNull(attribute);
-        Assert.False(string.IsNullOrWhiteSpace(attribute!.Roles));
+        Assert.Equal("Admin", attribute!.Roles);
     }
 }

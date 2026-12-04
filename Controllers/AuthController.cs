@@ -23,25 +23,33 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
+        // Normalize user input before checking duplicates
+        request.Username = request.Username.Trim().ToLowerInvariant();
+        request.Email = request.Email.Trim().ToLowerInvariant();
+
         if (await _userService.UsernameExistsAsync(request.Username))
+        {
             return Conflict(new { message = "Username already exists." });
+        }
 
         if (await _userService.EmailExistsAsync(request.Email))
+        {
             return Conflict(new { message = "Email already exists." });
+        }
 
         await _userService.RegisterAsync(request);
 
-        return Ok(new
-        {
-            message = "Registration successful."
-        });
+        return Ok(new { message = "Registration successful." });
     }
 
     // POST: api/auth/login
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        var user = await _userService.GetByUsernameAsync(request.Username);
+        // Normalize username before database lookup
+        var username = request.Username.Trim().ToLowerInvariant();
+
+        var user = await _userService.GetByUsernameAsync(username);
 
         if (user == null ||
             !_userService.VerifyPassword(user, request.Password))

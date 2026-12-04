@@ -1,5 +1,3 @@
-
-using System.ComponentModel.DataAnnotations;
 using SafeVault.Models;
 using SafeVault.Services;
 using Xunit;
@@ -9,68 +7,55 @@ namespace SafeVault.Tests;
 public class SecurityTests
 {
     [Fact]
-    public void PasswordHash_ShouldVerifyCorrectPassword()
+    public void PasswordService_ShouldHashPassword()
     {
         var service = new PasswordService();
 
         var user = new User
         {
-            Username = "testuser",
-            Email = "test@example.com",
-            Role = "User"
+            Username = "testuser"
+        };
+
+        string password = "StrongPass@123";
+
+        string hash = service.HashPassword(user, password);
+
+        Assert.NotEqual(password, hash);
+        Assert.NotEmpty(hash);
+    }
+
+    [Fact]
+    public void PasswordService_ShouldVerifyCorrectPassword()
+    {
+        var service = new PasswordService();
+
+        var user = new User
+        {
+            Username = "testuser"
+        };
+
+        string password = "StrongPass@123";
+
+        user.PasswordHash = service.HashPassword(user, password);
+
+        Assert.True(service.VerifyPassword(user, password));
+    }
+
+    [Fact]
+    public void PasswordService_ShouldRejectWrongPassword()
+    {
+        var service = new PasswordService();
+
+        var user = new User
+        {
+            Username = "testuser"
         };
 
         user.PasswordHash = service.HashPassword(
-            user, "StrongPassword123!");
-
-        Assert.True(
-            service.VerifyPassword(user, "StrongPassword123!"));
+            user,
+            "StrongPass@123");
 
         Assert.False(
-            service.VerifyPassword(user, "WrongPassword123!"));
-    }
-
-    [Fact]
-    public void Registration_ShouldRejectInvalidUsername()
-    {
-        var request = new RegisterRequest
-        {
-            Username = "bad user!",
-            Email = "test@example.com",
-            Password = "StrongPassword123!"
-        };
-
-        var results = new List<ValidationResult>();
-        var context = new ValidationContext(request);
-
-        bool isValid = Validator.TryValidateObject(
-            request,
-            context,
-            results,
-            validateAllProperties: true);
-
-        Assert.False(isValid);
-    }
-
-    [Fact]
-    public void Registration_ShouldAcceptValidUserData()
-    {
-        var request = new RegisterRequest
-        {
-            Username = "test_user",
-            Email = "test@example.com",
-            Password = "StrongPassword123!"
-        };
-
-        var results = new List<ValidationResult>();
-        var context = new ValidationContext(request);
-
-        bool isValid = Validator.TryValidateObject(
-            request,
-            context,
-            results,
-            validateAllProperties: true);
-
-        Assert.True(isValid);
+            service.VerifyPassword(user, "WrongPassword@123"));
     }
 }

@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +8,7 @@ namespace SafeVault.Controllers;
 [AllowAnonymous]
 public class ErrorController : ControllerBase
 {
-    [HttpGet]
+    [Route("")]
     public IActionResult HandleError()
     {
         return StatusCode(500, new
@@ -19,4 +18,3 @@ public class ErrorController : ControllerBase
         });
     }
 }
-

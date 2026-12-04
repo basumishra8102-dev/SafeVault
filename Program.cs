@@ -1,21 +1,56 @@
 
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using SafeVault.Data;
+using SafeVault.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register MVC controllers
+// Register controllers
 builder.Services.AddControllers();
 
-// Register database connection
+// Database configuration
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Build the application
+// Register application services
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<PasswordService>();
+
+// Configure cookie authentication
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "SafeVault.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+
+        // Return API status codes instead of HTML redirects
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        };
+
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = 403;
+            return Task.CompletedTask;
+        };
+    });
+
+// Configure authorization
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
-// Configure middleware pipeline
+// Configure middleware
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error");
@@ -23,14 +58,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseRouting();
 
-// Authentication and authorization will be configured here
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Map controller routes
 app.MapControllers();
 
 app.Run();
